@@ -54,13 +54,13 @@ class IDSSplitNode:
             })
         return result
 
-    def split(self, ids_path: str, filters: List[str]) -> str:
+    def split(self, ids_path: str, filters: str) -> str:
         """
         Filter an IDS file and return valid IDS XML string.
 
         Args:
             ids_path: Path to source IDS file.
-            filters: List of filter strings (entity types, spec names,
+            filters: Comma-separated filter string (entity types, spec names,
                      property set names, property names, material values, etc.)
 
         Returns:
@@ -70,7 +70,8 @@ class IDSSplitNode:
             ValueError: If no specifications match the filters.
         """
         source = ids.open(ids_path)
-        filters_lower = [f.lower() for f in filters]
+        filter_list = [f.strip() for f in filters.split(",") if f.strip()]
+        filters_lower = [f.lower() for f in filter_list]
 
         spec_selectors: Set[int] = set()
         used_filter_indices: Set[int] = set()
@@ -88,7 +89,7 @@ class IDSSplitNode:
 
         if not spec_selectors:
             raise ValueError(
-                f"No specifications match filters: {filters}. "
+                f"No specifications match filters: {filter_list}. "
                 f"Available specs: {[s.name for s in source.specifications]}"
             )
 
@@ -284,7 +285,7 @@ def run_tests():
     print("║  TEST: split — single spec by name           ║")
     print("╚══════════════════════════════════════════════╝")
 
-    xml = node.split(INFRA_IDS, ["Columns"])
+    xml = node.split(INFRA_IDS, "Columns")
     parsed = ids.open(xml)
     record("split-by-name-count", len(parsed.specifications) == 1,
            f"specs={len(parsed.specifications)}")
@@ -298,7 +299,7 @@ def run_tests():
     print("║  TEST: split — spec by entity type            ║")
     print("╚══════════════════════════════════════════════╝")
 
-    xml = node.split(BUILDING_IDS, ["IfcWall"])
+    xml = node.split(BUILDING_IDS, "IfcWall")
     parsed = ids.open(xml)
     record("split-by-entity-count", len(parsed.specifications) == 1,
            f"specs={len(parsed.specifications)}")
@@ -312,7 +313,7 @@ def run_tests():
     print("║  TEST: split — entity + pset filter           ║")
     print("╚══════════════════════════════════════════════╝")
 
-    xml = node.split(BUILDING_IDS, ["IfcWall", "Pset_WallCommon"])
+    xml = node.split(BUILDING_IDS, "IfcWall, Pset_WallCommon")
     parsed = ids.open(xml)
     record("split-entity-pset-count", len(parsed.specifications) == 1,
            f"specs={len(parsed.specifications)}")
@@ -324,7 +325,7 @@ def run_tests():
     print("║  TEST: split — entity + property name filter  ║")
     print("╚══════════════════════════════════════════════╝")
 
-    xml = node.split(BUILDING_IDS, ["IfcWall", "LoadBearing"])
+    xml = node.split(BUILDING_IDS, "IfcWall, LoadBearing")
     parsed = ids.open(xml)
     record("split-entity-prop-count", len(parsed.specifications) == 1,
            f"specs={len(parsed.specifications)}")
@@ -341,7 +342,7 @@ def run_tests():
     print("║  TEST: split — multiple specs                 ║")
     print("╚══════════════════════════════════════════════╝")
 
-    xml = node.split(INFRA_IDS, ["Beams", "Columns"])
+    xml = node.split(INFRA_IDS, "Beams, Columns")
     parsed = ids.open(xml)
     record("split-multi-count", len(parsed.specifications) == 2,
            f"specs={len(parsed.specifications)}")
@@ -354,7 +355,7 @@ def run_tests():
     print("║  TEST: split — material filter                ║")
     print("╚══════════════════════════════════════════════╝")
 
-    xml = node.split(INFRA_IDS, ["Beams", "material"])
+    xml = node.split(INFRA_IDS, "Beams, material")
     parsed = ids.open(xml)
     record("split-material-count", len(parsed.specifications) == 1,
            f"specs={len(parsed.specifications)}")
@@ -371,10 +372,10 @@ def run_tests():
     print("╚══════════════════════════════════════════════╝")
 
     for test_name, ids_path, filters in [
-        ("infra-columns", INFRA_IDS, ["Columns"]),
-        ("building-walls-lb", BUILDING_IDS, ["IfcWall", "LoadBearing"]),
-        ("building-beams", BUILDING_IDS, ["IfcBeam"]),
-        ("infra-all", INFRA_IDS, ["Beams", "Columns"]),
+        ("infra-columns", INFRA_IDS, "Columns"),
+        ("building-walls-lb", BUILDING_IDS, "IfcWall, LoadBearing"),
+        ("building-beams", BUILDING_IDS, "IfcBeam"),
+        ("infra-all", INFRA_IDS, "Beams, Columns"),
     ]:
         xml = node.split(ids_path, filters)
         try:
@@ -395,7 +396,7 @@ def run_tests():
     print("╚══════════════════════════════════════════════╝")
 
     try:
-        node.split(INFRA_IDS, ["IfcDoor"])
+        node.split(INFRA_IDS, "IfcDoor")
         record("split-no-match-error", False, "should have raised ValueError")
     except ValueError as e:
         record("split-no-match-error", True, f"ValueError: {e}")

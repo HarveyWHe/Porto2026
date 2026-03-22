@@ -1,0 +1,400 @@
+<ids xmlns="http://standards.buildingsmart.org/IDS" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://standards.buildingsmart.org/IDS http://standards.buildingsmart.org/IDS/1.0/ids.xsd">
+    <info>
+        <title>18AB-OOG-ZZ-ZZZ-RG-ALG-XX-0001-InformationDeliverySpecification</title>
+        <copyright>POHV</copyright>
+        <version>1.1</version>
+        <description>Basis voor in alle informatiemodellen</description>
+        <author>lex@vdcbase.com</author>
+        <date>2025-07-08</date>
+        <purpose>ILS01 tot ILS26 </purpose>
+        <milestone>alle fases – voorproject aanpak nog fase specifiek te maken</milestone>
+    </info>
+    <specifications>
+        <specification name="Wand" ifcVersion="IFC4 IFC4X3_ADD2" description="" instructions="">
+            <applicability minOccurs="1" maxOccurs="unbounded">
+                <entity>
+                    <name>
+                        <simpleValue>IFCWALL</simpleValue>
+                    </name>
+                </entity>
+            </applicability>
+            <requirements>
+                <classification cardinality="required">
+                    <value>
+                        <xs:restriction base="xs:string">
+                            <xs:pattern value="[0-9]{2}\.[0-9]{2}.*" />
+                        </xs:restriction>
+                    </value>
+                    <system>
+                        <simpleValue>NL-SfB</simpleValue>
+                    </system>
+                </classification>
+                <attribute cardinality="required">
+                    <name>
+                        <simpleValue>Name</simpleValue>
+                    </name>
+                    <value>
+                        <xs:restriction base="xs:string">
+                            <xs:minLength value="1" fixed="false" />
+                        </xs:restriction>
+                    </value>
+                </attribute>
+                <attribute cardinality="optional" instructions="Beschrijving van het object">
+                    <name>
+                        <simpleValue>Description</simpleValue>
+                    </name>
+                    <value>
+                        <xs:restriction base="xs:string">
+                            <xs:minLength value="1" fixed="false" />
+                        </xs:restriction>
+                    </value>
+                </attribute>
+                <attribute cardinality="optional" instructions="Beschrijving van het soort ObjectType">
+                    <name>
+                        <simpleValue>ObjectType</simpleValue>
+                    </name>
+                    <value>
+                        <xs:restriction base="xs:string">
+                            <xs:minLength value="1" fixed="false" />
+                        </xs:restriction>
+                    </value>
+                </attribute>
+                <attribute cardinality="required" instructions="Verplicht De plaatsing van het element">
+                    <name>
+                        <simpleValue>ObjectPlacement</simpleValue>
+                    </name>
+                </attribute>
+                <attribute cardinality="required" instructions="De vorm van het element">
+                    <name>
+                        <simpleValue>Representation</simpleValue>
+                    </name>
+                </attribute>
+                <attribute cardinality="optional">
+                    <name>
+                        <simpleValue>LongName</simpleValue>
+                    </name>
+                </attribute>
+                <property dataType="IFCAREAMEASURE" cardinality="required">
+                    <propertySet>
+                        <simpleValue>Qto_WallBaseQuantities</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>NetSideArea</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCLENGTHMEASURE" cardinality="required">
+                    <propertySet>
+                        <simpleValue>Qto_WallBaseQuantities</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>Width</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCVOLUMEMEASURE" uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/NetVolume" cardinality="required">
+                    <propertySet>
+                        <simpleValue>Qto_WallBaseQuantities</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>NetVolume</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCLABEL" uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/AcousticRating" cardinality="optional">
+                    <propertySet>
+                        <simpleValue>Pset_WallCommon</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>AcousticRating</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCBOOLEAN" uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/Compartmentation" cardinality="optional" instructions="Indicatie of de muur een rol heeft in de brandcompartimentering.">
+                    <propertySet>
+                        <simpleValue>Pset_WallCommon</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>Compartmentation</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCBOOLEAN" uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/ExtendToStructure" cardinality="optional">
+                    <propertySet>
+                        <simpleValue>Pset_WallCommon</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>ExtendToStructure</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCLABEL" uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/FireRating" cardinality="optional" instructions="Indicatie van het aantal minuten van&#10;brandwerendheid (WBDBO) 60&#10;Check hier nog even de europese eisen bijvoorbeeld EI60 etc?&gt;???">
+                    <propertySet>
+                        <simpleValue>Pset_WallCommon</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>FireRating</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCBOOLEAN" uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/IsExternal" cardinality="optional" instructions="Indicatie of de muur een externe muur is">
+                    <propertySet>
+                        <simpleValue>Pset_WallCommon</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>IsExternal</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCBOOLEAN" uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/LoadBearing" cardinality="required" instructions="Indicatie of de muur dragend is">
+                    <propertySet>
+                        <simpleValue>Pset_WallCommon</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>LoadBearing</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCLABEL" uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/Status" cardinality="optional">
+                    <propertySet>
+                        <simpleValue>Pset_WallCommon</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>Status</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCLABEL" uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/SurfaceSpreadOfFlame" cardinality="optional">
+                    <propertySet>
+                        <simpleValue>Pset_WallCommon</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>SurfaceSpreadofFlame</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCREAL" uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/ThermalTransmittance" cardinality="optional">
+                    <propertySet>
+                        <simpleValue>Pset_WallCommon</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>ThermalTransmittance</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCLABEL" uri="https://identifier.buildingsmart.org/uri/TUe/DOR/0.0.2/prop/CertificationRequirement" cardinality="optional" instructions="Certification requirements refer to the specific criteria or standards that need to be met in order to obtain certification for certain products, processes, or components within the context of circular economy practices. Not all circular potentials may require certification, but certification can be necessary for certain reusable structural parts or components. A certificate serves as a validation or endorsement that the product or component meets specific - or minimum - standards or specifications related to safety, quality, environmental impact, or other relevant criteria that makes it eligible to be re-introduced to the market.">
+                    <propertySet>
+                        <simpleValue>CircularRequirement</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>CertificationRequirement</simpleValue>
+                    </baseName>
+                </property>
+                <property uri="https://identifier.buildingsmart.org/uri/TUe/DOR/0.0.2/prop/ConnectionType" cardinality="optional" instructions="A superclass that allows to describe the type of the connections. Different connection types faciliate different circular and End-of-Life possibilities, including: (1) Deconstruction, i.e., a building is taken apart into products; (2) Demounting, i.e., a product is taken out of a building; (3) Disassembling, i.e., a product is separated into components or sub-parts; (4) Dismantling, i.e., a product is separated into individual materials.">
+                    <propertySet>
+                        <simpleValue>CircularRequirement</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>ConnectionType</simpleValue>
+                    </baseName>
+                    <value>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="DirectConnection" />
+                            <xs:enumeration value="IndirectConnection" />
+                            <xs:enumeration value="MechanicalConnection" />
+                            <xs:enumeration value="ChemicalConnection" />
+                            <xs:enumeration value="ReversibleConnection" />
+                            <xs:enumeration value="IrreversibleConnection" />
+                            <xs:enumeration value="IntermediaryConnection" />
+                            <xs:enumeration value="GravitationalConnection" />
+                        </xs:restriction>
+                    </value>
+                </property>
+                <property uri="https://identifier.buildingsmart.org/uri/TUe/DOR/0.0.2/prop/CircularPotential" cardinality="optional" instructions="Certification requirements refer to the specific criteria or standards that need to be met in order to obtain certification for certain products, processes, or components within the context of circular economy practices. Not all circular potentials may require certification, but certification can be necessary for certain reusable structural parts or components. A certificate serves as a validation or endorsement that the product or component meets specific - or minimum - standards or specifications related to safety, quality, environmental impact, or other relevant criteria that makes it eligible to be re-introduced to the market.">
+                    <propertySet>
+                        <simpleValue>CircularRequirement</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>CircularPotential</simpleValue>
+                    </baseName>
+                    <value>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="ReusePotential" />
+                            <xs:enumeration value="RemanufacturingPotential" />
+                            <xs:enumeration value="RecyclingPotential" />
+                            <xs:enumeration value="RepurposingPotential" />
+                            <xs:enumeration value="DiscardPotential" />
+                        </xs:restriction>
+                    </value>
+                </property>
+                <property dataType="IFCDATETIME" uri="https://identifier.buildingsmart.org/uri/TUe/DOR/0.0.2/prop/DecommissioningDate" cardinality="optional" instructions="The date when the building is scheduled or planned to be decommissioned.">
+                    <propertySet>
+                        <simpleValue>CircularRequirement</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>DecommissioningDate</simpleValue>
+                    </baseName>
+                    <value>
+                        <xs:restriction base="xs:dateTime">
+                            <xs:minExclusive value="2020-01-01T20:40:59" fixed="false" />
+                        </xs:restriction>
+                    </value>
+                </property>
+                <property dataType="IFCINTEGER" uri="https://identifier.buildingsmart.org/uri/TUe/DOR/0.0.2/prop/CurrentReuseCount" cardinality="optional" instructions="https://orbilu.uni.lu/handle/10993/58846 Certification requirements refer to the specific criteria or standards that need to be met in order to obtain certification for certain products, processes, or components within the context of circular economy practices. Not all circular potentials may require certification, but certification can be necessary for certain reusable structural parts or components. A certificate serves as a validation or endorsement that the product or component meets specific - or minimum - standards or specifications related to safety, quality, environmental impact, or other relevant criteria that makes it eligible to be re-introduced to the market.">
+                    <propertySet>
+                        <simpleValue>CircularRequirement</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>CurrentReuseCount</simpleValue>
+                    </baseName>
+                    <value>
+                        <xs:restriction base="xs:integer">
+                            <xs:minExclusive value="0" fixed="false" />
+                            <xs:maxExclusive value="10000" fixed="false" />
+                        </xs:restriction>
+                    </value>
+                </property>
+                <property dataType="IFCREAL" uri="https://identifier.buildingsmart.org/uri/TUe/DOR/0.0.2/prop/DesignLife" cardinality="optional" instructions="Design Life is considered as a useful period of life time where major modifications are not needed. The value of the Design Life is the specific number of years for which an object is designed to function effectively or remain operational. A reusable element can have one design life and multiple service lives, whereas a conventional element usually has the same design life as a service life. The Design Life is defined in years.">
+                    <propertySet>
+                        <simpleValue>CircularRequirement</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>DesignLife</simpleValue>
+                    </baseName>
+                    <value>
+                        <xs:restriction base="xs:double">
+                            <xs:minExclusive value="0" fixed="false" />
+                            <xs:maxExclusive value="10000" fixed="false" />
+                        </xs:restriction>
+                    </value>
+                </property>
+                <property dataType="IFCREAL" uri="https://identifier.buildingsmart.org/uri/TUe/DOR/0.0.2/prop/EconomicLife" cardinality="optional" instructions="Exposure requirement is a circular requirement that helps describe how a reusable item was (or should be) exposed to certain environmental conditions. If certain criteria must be met to keep the deconstructed elements in environmental conditions that prevent their deterioration, these could be described in this class. Moreover, detailing the storage conditions required to preserve reclaimed objects' quality and integrity could also be a part of this requirement. Elaborating Exposure requirements ensures that the reusable item maintains its functionality and longevity over time, thereby maximising its value and effectiveness.">
+                    <propertySet>
+                        <simpleValue>CircularRequirement</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>ExposureRequirement</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCREAL" uri="https://identifier.buildingsmart.org/uri/TUe/DOR/0.0.2/prop/EconomicLife" cardinality="optional" instructions="Economic Life refers to the amount of time an element is in service before it is more economically advantageous to decommission or replace it. The Economic Life can be used in cases where the exact service life or design life is not known, or if it does not match the expected service life of an existing building. The Economic Life is defined in years.">
+                    <propertySet>
+                        <simpleValue>CircularRequirement</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>EconomicLife</simpleValue>
+                    </baseName>
+                    <value>
+                        <xs:restriction base="xs:double">
+                            <xs:minExclusive value="0" fixed="false" />
+                            <xs:maxExclusive value="10000" fixed="false" />
+                        </xs:restriction>
+                    </value>
+                </property>
+                <property dataType="IFCREAL" uri="https://identifier.buildingsmart.org/uri/TUe/DOR/0.0.2/prop/HazardousMaterial" cardinality="optional" instructions="According to the Waste Directive 2008/98/EC, hazardous materials are sourced from the type of resources that will cause health damage to humans, animals, plants, living organisms, and the environment. (Guidance on the classification and assessment of waste (1st Edition v1.2.GB) Technical Guidance WM3)">
+                    <propertySet>
+                        <simpleValue>CircularRequirement</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>HazardousMaterial</simpleValue>
+                    </baseName>
+                    <value>
+                        <xs:restriction base="xs:double">
+                            <xs:enumeration value="HP1 Explosive" />
+                            <xs:enumeration value="HP2 Oxidizing" />
+                            <xs:enumeration value="HP3 Flammable" />
+                            <xs:enumeration value="HP4 Irritant" />
+                            <xs:enumeration value="HP5 Specific Target Organ Toxicity/Aspiration Toxicity" />
+                            <xs:enumeration value="HP6 Acute Toxicity" />
+                            <xs:enumeration value="HP7 Carcinogenic" />
+                            <xs:enumeration value="HP8 Corrosive" />
+                            <xs:enumeration value="HP9 Infectious" />
+                            <xs:enumeration value="HP10 Toxic for reproduction" />
+                        </xs:restriction>
+                    </value>
+                </property>
+                <property dataType="IFCREAL" uri="https://identifier.buildingsmart.org/uri/TUe/DOR/0.0.2/prop/InterventionRequirement" cardinality="optional" instructions="Intervention Requirement is suggested for cases where a circular potential could be realised only after certain interventions are done. An intervention could be a minor or major modification after deconstruction, or an intervention during the life cycle. Similarly, this class can contain additional information when an intervention is of type of repair or replacement and so on.">
+                    <propertySet>
+                        <simpleValue>CircularRequirement</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>InterventionRequirement</simpleValue>
+                    </baseName>
+                </property>
+                <property uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/Manufacturer" cardinality="optional" instructions="The organization that manufactured and/or assembled the item.">
+                    <propertySet>
+                        <simpleValue>Pset_ManufacturerTypeInformation</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>Manufacturer</simpleValue>
+                    </baseName>
+                </property>
+                <property uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/GlobalTradeItemNumber" cardinality="optional" instructions="The Global Trade Item Number (GTIN) is an identifier for trade items developed by GS1 (www.gs1.org).">
+                    <propertySet>
+                        <simpleValue>Pset_ManufacturerTypeInformation</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>GlobalTradeItemNumber</simpleValue>
+                    </baseName>
+                </property>
+                <property uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/OperationalDocument" cardinality="optional" instructions="Manufacturer's operationeel document">
+                    <propertySet>
+                        <simpleValue>Pset_ManufacturerTypeInformation</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>OperationalDocument</simpleValue>
+                    </baseName>
+                </property>
+                <property uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/PerformanceCertificate" cardinality="optional" instructions="Manufacturer's prestatiecertificaat ">
+                    <propertySet>
+                        <simpleValue>Pset_ManufacturerTypeInformation</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>PerformanceCertificate</simpleValue>
+                    </baseName>
+                </property>
+                <property uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/SafetyDocument" cardinality="optional" instructions="Manufacturer's veiligheidsdocument">
+                    <propertySet>
+                        <simpleValue>Pset_ManufacturerTypeInformation</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>SafetyDocument</simpleValue>
+                    </baseName>
+                </property>
+                <property uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/AssessmentCondition" cardinality="optional" instructions="The overall condition of a product based on an assessment of the contributions to the overall condition made by the various criteria considered. The meanings given to the values of assessed condition should be agreed and documented by local agreements. For instance, is overall condition measured on a scale of 1 - 10 or by assigning names such as Good, OK, Poor.">
+                    <propertySet>
+                        <simpleValue>Pset_Condition</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>AssessmentCondition</simpleValue>
+                    </baseName>
+                </property>
+                <property dataType="IFCDATE" uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/AssessmentDate" cardinality="optional" instructions="Date on which the overall condition is assessed">
+                    <propertySet>
+                        <simpleValue>Pset_Condition</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>AssessmentDate</simpleValue>
+                    </baseName>
+                    <value>
+                        <xs:restriction base="xs:date">
+                            <xs:minExclusive value="2000-01-01" fixed="false" />
+                        </xs:restriction>
+                    </value>
+                </property>
+                <property uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/AssessmentDescription" cardinality="optional" instructions="Qualitative description of the condition.">
+                    <propertySet>
+                        <simpleValue>Pset_Condition</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>AssessmentDescription</simpleValue>
+                    </baseName>
+                </property>
+                <property uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/AssessmentType" cardinality="optional" instructions="Category of latest condition assessment report of the asset.">
+                    <propertySet>
+                        <simpleValue>Pset_Condition</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>AssessmentType</simpleValue>
+                    </baseName>
+                </property>
+                <property uri="https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/AssessmentMethod" cardinality="optional" instructions="External reference to assessment method or application used to perform the assessment.">
+                    <propertySet>
+                        <simpleValue>Pset_Condition</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>AssessmentMethod</simpleValue>
+                    </baseName>
+                </property>
+                <material cardinality="required" />
+            </requirements>
+        </specification>
+    </specifications>
+</ids>
