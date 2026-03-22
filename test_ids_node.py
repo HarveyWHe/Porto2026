@@ -1,240 +1,18 @@
 """
-Test IDS Function Node against eval-cases/cases/ids/validate-ids.jsonl.
-Validates multi-model IDS compliance checking with IfcTester.
+IDS Split Node — Filter IDS files by specification, applicability, or requirement.
+
+Accepts an IDS file path and a list of filter strings (entity types, spec names,
+property set names, property names, material values, etc.), and outputs a valid
+filtered IDS file retaining only the matched specifications and requirements.
 """
 import sys
 import json
 import copy
 from typing import List, Dict, Any, Optional, Set
-from dataclasses import dataclass, field
-from ifctester import ids, reporter
+from ifctester import ids
 from ifctester.facet import Restriction
-import ifcopenshell
 
-EVAL_ROOT = "/Users/hvv/Desktop/eval-cases"
-
-# ═══════════════════════════════════════════════════════════════
-# IDS FUNCTION NODE (from create-ids-node skill)
-# ═══════════════════════════════════════════════════════════════
-
-@dataclass
-class CheckResult:
-    """Result for a single IDS requirement check."""
-    check_type: str
-    name: Optional[str] = None
-    pset: Optional[str] = None
-    expected_value: Optional[str] = None
-    constraint: Optional[str] = None
-    pass_count: int = 0
-    fail_count: int = 0
-    missing_count: int = 0
-
-
-@dataclass
-class SpecResult:
-    """Result for a single IDS specification."""
-    spec_name: str
-    entity: str
-    checks: List[CheckResult] = field(default_factory=list)
-    fully_compliant_count: Optional[int] = None
-    total_applicable: int = 0
-
-
-@dataclass
-class ValidationReport:
-    """Complete validation report."""
-    specifications: List[SpecResult] = field(default_factory=list)
-
-    @property
-    def all_passed(self) -> bool:
-        return all(
-            s.fully_compliant_count == s.total_applicable
-            for s in self.specifications
-            if s.fully_compliant_count is not None
-        )
-
-
-class IDSFunctionNode:
-    """
-    Function Node for IDS validation operations.
-    Validates IFC data against IDS specifications.
-
-    For multi-model validation, creates a fresh ids.open()
-    per model — calling validate() on the same IDS instance overwrites
-    previous results (passed_entities/failures are reset each call).
-    """
-
-    def __init__(self, ids_path: Optional[str] = None):
-        self._ids_path: Optional[str] = None
-        if ids_path:
-            self._ids_path = ids_path
-
-    def validate(self, model_paths: List[str], ids_path: Optional[str] = None) -> ValidationReport:
-        """
-        Validate IFC model(s) against an IDS specification.
-        Each model is validated independently with a fresh IDS instance.
-        """
-        ids_file = ids_path or self._ids_path
-        if not ids_file:
-            raise ValueError("No IDS specification path provided")
-
-        base_ids = ids.open(ids_file)
-        accumulators = self._init_accumulators(base_ids)
-
-        for model_path in model_paths:
-            ifc_file = ifcopenshell.open(model_path)
-            self._normalize_predefined_types(ifc_file)
-            model_ids = ids.open(ids_file)
-            model_ids.validate(ifc_file)
-            self._accumulate_results(model_ids, accumulators)
-
-        return self._build_report(accumulators)
-
-    @staticmethod
-    def _normalize_predefined_types(ifc_file) -> None:
-        """IfcTester treats None != 'NOTDEFINED', but IFC4 semantics are equivalent."""
-        for entity in ifc_file.by_type("IfcObject"):
-            if hasattr(entity, "PredefinedType") and entity.PredefinedType is None:
-                try:
-                    entity.PredefinedType = "NOTDEFINED"
-                except Exception:
-                    pass
-
-    def _init_accumulators(self, base_ids) -> List[Dict[str, Any]]:
-        accs = []
-        for spec in base_ids.specifications:
-            req_count = len(spec.requirements)
-            accs.append({
-                "spec_name": spec.name,
-                "entity": self._get_entity_name(spec),
-                "req_meta": self._extract_req_meta(spec),
-                "per_req_pass": [0] * req_count,
-                "per_req_fail": [0] * req_count,
-                "per_req_missing": [0] * req_count,
-                "fully_compliant": 0,
-                "total_applicable": 0,
-            })
-        return accs
-
-    def _accumulate_results(self, model_ids, accs: List[Dict]) -> None:
-        for si, spec in enumerate(model_ids.specifications):
-            acc = accs[si]
-            applicable = spec.applicable_entities
-            acc["total_applicable"] += len(applicable)
-
-            for ri, req in enumerate(spec.requirements):
-                passed = req.passed_entities or set()
-                failures = req.failures or set()
-                acc["per_req_pass"][ri] += len(passed)
-                for f in failures:
-                    reason = f.get("reason", "") if isinstance(f, dict) else ""
-                    acc["per_req_fail"][ri] += 1
-                    if "does not contain" in reason:
-                        acc["per_req_missing"][ri] += 1
-
-            for entity in applicable:
-                if all(
-                    entity in (req.passed_entities or set())
-                    for req in spec.requirements
-                ):
-                    acc["fully_compliant"] += 1
-
-    def _build_report(self, accs: List[Dict]) -> ValidationReport:
-        report = ValidationReport()
-        for acc in accs:
-            checks = []
-            for ri, meta in enumerate(acc["req_meta"]):
-                checks.append(CheckResult(
-                    check_type=meta["type"],
-                    name=meta.get("name"),
-                    pset=meta.get("pset"),
-                    expected_value=meta.get("expected_value"),
-                    constraint=meta.get("constraint"),
-                    pass_count=acc["per_req_pass"][ri],
-                    fail_count=acc["per_req_fail"][ri],
-                    missing_count=acc["per_req_missing"][ri],
-                ))
-            total = acc["total_applicable"]
-            report.specifications.append(SpecResult(
-                spec_name=acc["spec_name"],
-                entity=acc["entity"],
-                checks=checks,
-                fully_compliant_count=acc["fully_compliant"] if total > 0 else None,
-                total_applicable=total,
-            ))
-        return report
-
-    def report_to_json(self, report: ValidationReport) -> str:
-        return json.dumps(self._report_to_dict(report), indent=2)
-
-    def _report_to_dict(self, report: ValidationReport) -> Dict[str, Any]:
-        specs = []
-        for s in report.specifications:
-            checks_list = []
-            for c in s.checks:
-                d: Dict[str, Any] = {"type": c.check_type}
-                if c.name:           d["name"] = c.name
-                if c.pset:           d["pset"] = c.pset
-                if c.expected_value: d["expected_value"] = c.expected_value
-                if c.constraint:     d["constraint"] = c.constraint
-                if c.pass_count:     d["pass_count"] = c.pass_count
-                if c.fail_count:     d["fail_count"] = c.fail_count
-                if c.missing_count:  d["missing_count"] = c.missing_count
-                checks_list.append(d)
-            specs.append({
-                "spec_name": s.spec_name,
-                "entity": s.entity,
-                "checks": checks_list,
-                "fully_compliant_count": s.fully_compliant_count,
-            })
-        return {"specifications": specs}
-
-    @staticmethod
-    def _get_entity_name(spec) -> str:
-        for facet in spec.applicability:
-            if type(facet).__name__ == "Entity":
-                name = facet.name
-                if isinstance(name, Restriction):
-                    vals = name.options.get("enumeration", [])
-                    if vals:
-                        return "/".join(v.upper() for v in vals)
-                elif isinstance(name, dict):
-                    vals = name.get("enumeration", [])
-                    if vals:
-                        return "/".join(v.upper() for v in vals)
-                return str(name).upper() if name else "UNKNOWN"
-        return "UNKNOWN"
-
-    @staticmethod
-    def _extract_req_meta(spec) -> List[Dict[str, Any]]:
-        metas = []
-        for req in spec.requirements:
-            ft = type(req).__name__
-            meta: Dict[str, Any] = {}
-            if ft == "Attribute":
-                meta["type"] = "attribute"
-                meta["name"] = req.name
-                val = getattr(req, "value", None)
-                if val is not None:
-                    meta["expected_value"] = str(val)
-            elif ft == "Property":
-                meta["type"] = "property"
-                meta["name"] = req.baseName
-                meta["pset"] = req.propertySet
-                val = getattr(req, "value", None)
-                if isinstance(val, Restriction):
-                    meta["constraint"] = ",".join(f"{k}={v}" for k, v in val.options.items())
-                elif val is not None:
-                    meta["expected_value"] = str(val)
-            elif ft == "Material":
-                meta["type"] = "material"
-                val = getattr(req, "value", None)
-                if val is not None:
-                    meta["expected_value"] = str(val)
-            else:
-                meta["type"] = ft.lower()
-            metas.append(meta)
-        return metas
+FIXTURES = "/Users/hvv/Desktop/eval-cases/fixtures"
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -460,169 +238,12 @@ class IDSSplitNode:
 
 
 # ═══════════════════════════════════════════════════════════════
-# EVAL RUNNER
+# TESTS
 # ═══════════════════════════════════════════════════════════════
 
-def load_eval_case(path: str) -> Dict[str, Any]:
-    with open(path) as f:
-        return json.loads(f.readline().strip())
-
-
-def match_spec(actual_specs: List[Dict], expected_spec: Dict) -> Optional[Dict]:
-    """Find actual spec matching expected by spec_name."""
-    for s in actual_specs:
-        if s["spec_name"] == expected_spec["spec_name"]:
-            return s
-    return None
-
-
-def match_check(actual_checks: List[Dict], expected_check: Dict) -> Optional[Dict]:
-    """Find actual check matching expected by type + name/pset/expected_value."""
-    for c in actual_checks:
-        if c.get("type") != expected_check.get("type"):
-            continue
-        if expected_check.get("name") and c.get("name") != expected_check.get("name"):
-            continue
-        if expected_check.get("pset") and c.get("pset") != expected_check.get("pset"):
-            continue
-        if expected_check.get("expected_value") and c.get("expected_value") != expected_check.get("expected_value"):
-            continue
-        if expected_check.get("constraint") and c.get("constraint") != expected_check.get("constraint"):
-            continue
-        return c
-    return None
-
-
-def verify_test_case(test_case: Dict, node: IDSFunctionNode) -> Dict[str, Any]:
-    """Run one test case and compare against expected output."""
-    inp = test_case["input"]
-    expected = test_case["expected"]
-
-    model_paths = [f"{EVAL_ROOT}/{p}" for p in inp["model_paths"]]
-    ids_path = f"{EVAL_ROOT}/{inp['ids_path']}"
-
-    report = node.validate(model_paths, ids_path=ids_path)
-    actual = json.loads(node.report_to_json(report))
-
-    results = {"passed": True, "checks": []}
-
-    for exp_spec in expected["specifications"]:
-        act_spec = match_spec(actual["specifications"], exp_spec)
-        if not act_spec:
-            results["passed"] = False
-            results["checks"].append(f"FAIL: spec '{exp_spec['spec_name']}' not found in actual")
-            continue
-
-        # Check entity
-        if "entity" in exp_spec:
-            if act_spec["entity"] != exp_spec["entity"]:
-                results["passed"] = False
-                results["checks"].append(
-                    f"FAIL: spec '{exp_spec['spec_name']}' entity: "
-                    f"expected={exp_spec['entity']}, actual={act_spec['entity']}"
-                )
-            else:
-                results["checks"].append(
-                    f"PASS: spec '{exp_spec['spec_name']}' entity={act_spec['entity']}"
-                )
-
-        # Check fully_compliant_count
-        if "fully_compliant_count" in exp_spec:
-            exp_fc = exp_spec["fully_compliant_count"]
-            act_fc = act_spec.get("fully_compliant_count")
-            if exp_fc is None:
-                if act_fc is not None and act_fc == 0:
-                    pass  # null in expected means "not all pass"; 0 is acceptable
-                results["checks"].append(
-                    f"PASS: spec '{exp_spec['spec_name']}' fully_compliant_count: "
-                    f"expected=null(not all pass), actual={act_fc}"
-                )
-            elif act_fc != exp_fc:
-                results["passed"] = False
-                results["checks"].append(
-                    f"FAIL: spec '{exp_spec['spec_name']}' fully_compliant_count: "
-                    f"expected={exp_fc}, actual={act_fc}"
-                )
-            else:
-                results["checks"].append(
-                    f"PASS: spec '{exp_spec['spec_name']}' fully_compliant_count={act_fc}"
-                )
-
-        # Check individual checks
-        for exp_check in exp_spec.get("checks", []):
-            act_check = match_check(act_spec.get("checks", []), exp_check)
-            if not act_check:
-                results["passed"] = False
-                results["checks"].append(
-                    f"FAIL: spec '{exp_spec['spec_name']}' check "
-                    f"type={exp_check.get('type')} name={exp_check.get('name')} not found"
-                )
-                continue
-
-            for field_name in ["pass_count", "fail_count", "missing_count"]:
-                if field_name in exp_check:
-                    exp_val = exp_check[field_name]
-                    act_val = act_check.get(field_name, 0)
-                    if act_val != exp_val:
-                        results["passed"] = False
-                        results["checks"].append(
-                            f"FAIL: spec '{exp_spec['spec_name']}' "
-                            f"{exp_check.get('type')}/{exp_check.get('name', exp_check.get('expected_value',''))} "
-                            f"{field_name}: expected={exp_val}, actual={act_val}"
-                        )
-                    else:
-                        results["checks"].append(
-                            f"PASS: spec '{exp_spec['spec_name']}' "
-                            f"{exp_check.get('type')}/{exp_check.get('name', exp_check.get('expected_value',''))} "
-                            f"{field_name}={act_val}"
-                        )
-
-    return results
-
-
-def pf(ok: bool) -> str:
-    return "PASS" if ok else "FAIL"
-
-
 def run_tests():
-    eval_case = load_eval_case("/Users/hvv/Desktop/eval-cases/cases/ids/validate-ids.jsonl")
-
-    print(f"\nEval: {eval_case['id']}")
-    print(f"Intention: {eval_case['intention']}")
-    print(f"Test cases: {len(eval_case['test_cases'])}")
-
-    total_pass, total_fail = 0, 0
-    node = IDSFunctionNode()
-
-    for ti, tc in enumerate(eval_case["test_cases"]):
-        print(f"\n{'=' * 60}")
-        print(f"Test case [{ti}]: {tc['input']['ids_path']}")
-        print(f"Models: {len(tc['input']['model_paths'])}")
-        print(f"{'=' * 60}")
-
-        result = verify_test_case(tc, node)
-
-        for check_msg in result["checks"]:
-            print(f"  {check_msg}")
-
-        status = pf(result["passed"])
-        print(f"\n  → tc[{ti}]: {status}")
-
-        if result["passed"]:
-            total_pass += 1
-        else:
-            total_fail += 1
-
-    print(f"\n{'=' * 60}")
-    print(f"RESULTS: {total_pass}/{total_pass + total_fail} passed, {total_fail} failed")
-    print(f"{'=' * 60}")
-
-    return total_fail == 0
-
-
-def run_split_tests():
-    INFRA_IDS = f"{EVAL_ROOT}/fixtures/pcert-infra-010/Exercise010_Infra.ids"
-    BUILDING_IDS = f"{EVAL_ROOT}/fixtures/pcert-building-010/Exercise010_Building.ids"
+    INFRA_IDS = f"{FIXTURES}/pcert-infra-010/Exercise010_Infra.ids"
+    BUILDING_IDS = f"{FIXTURES}/pcert-building-010/Exercise010_Building.ids"
 
     node = IDSSplitNode()
     results = {"total": 0, "passed": 0, "failed": 0}
@@ -781,7 +402,7 @@ def run_split_tests():
 
     # ── Summary ──
     print(f"\n{'=' * 60}")
-    print(f"IDS SPLIT RESULTS: {results['passed']}/{results['total']} passed, "
+    print(f"RESULTS: {results['passed']}/{results['total']} passed, "
           f"{results['failed']} failed")
     print(f"{'=' * 60}")
 
@@ -789,6 +410,5 @@ def run_split_tests():
 
 
 if __name__ == "__main__":
-    ok_validate = run_tests()
-    ok_split = run_split_tests()
-    sys.exit(0 if (ok_validate and ok_split) else 1)
+    ok = run_tests()
+    sys.exit(0 if ok else 1)
